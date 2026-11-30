@@ -125,13 +125,17 @@ function GoldDivider() {
 
 function FilterGroup({ options, value, onChange }) {
   return (
-    <div className="inline-flex flex-wrap gap-1.5 rounded-full p-1" style={{ backgroundColor: CHARCOAL, border: `1px solid ${CARD_BORDER}` }}>
+    // One line that scrolls sideways on narrow phones instead of wrapping inside the pill.
+    <div
+      className="inline-flex max-w-full gap-1.5 overflow-x-auto whitespace-nowrap rounded-full p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      style={{ backgroundColor: CHARCOAL, border: `1px solid ${CARD_BORDER}` }}
+    >
       {options.map((opt) => (
         <button
           key={opt.value}
           type="button"
           onClick={() => onChange(opt.value)}
-          className="rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors"
+          className="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors"
           style={
             value === opt.value
               ? { background: `linear-gradient(135deg, ${GOLD}, #b14a76)`, color: TEXT_ON_GOLD }
