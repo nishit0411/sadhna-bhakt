@@ -12,6 +12,7 @@
  * a user write inside their own folder. A new file name on every change means
  * browsers and the CDN never show a stale cached photo.
  */
+import { notifyDataChanged } from "../utils/dataChanged";
 import { supabase, isSupabaseConfigured } from "../lib/supabaseClient";
 
 const BUCKET = "avatars";
@@ -104,6 +105,7 @@ export async function uploadAvatar(userId, file, previousUrl) {
 
   const oldPath = pathFromUrl(previousUrl);
   if (oldPath && oldPath !== path) supabase.storage.from(BUCKET).remove([oldPath]).catch(() => {});
+  notifyDataChanged();
   return publicUrl;
 }
 
@@ -114,4 +116,65 @@ export async function removeAvatar(userId, currentUrl) {
   if (error) throw error;
   const oldPath = pathFromUrl(currentUrl);
   if (oldPath) supabase.storage.from(BUCKET).remove([oldPath]).catch(() => {});
+  notifyDataChanged();
+}
+
+/*
+ * Photo chosen at sign-up. A new account can't upload yet (it has no session
+ * until the email is confirmed and the person signs in), so the resized photo
+ * (~10–40 KB) is kept on this device and uploaded automatically at their
+ * first sign-in. Stored per e-mail; removed once uploaded.
+ */
+const PENDING_KEY = "sadhanaBhakti:pendingAvatar";
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+/** Resizes the sign-up photo now and keeps it until the first sign-in. */
+export async function savePendingAvatar(email, file) {
+  const blob = await prepareAvatar(file);
+  const dataUrl = await blobToDataUrl(blob);
+  try {
+    localStorage.setItem(PENDING_KEY, JSON.stringify({ email: String(email).trim().toLowerCase(), dataUrl }));
+  } catch {
+    // storage full / unavailable — they can still add a photo from My Profile
+  }
+}
+
+export function clearPendingAvatar() {
+  try {
+    localStorage.removeItem(PENDING_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * After sign-in: if this device holds a sign-up photo for this user and they
+ * have no photo yet, upload it. Resolves to the new URL, or null.
+ */
+export async function uploadPendingAvatar(user) {
+  if (!user || !isSupabaseConfigured) return null;
+  let pending = null;
+  try {
+    pending = JSON.parse(localStorage.getItem(PENDING_KEY) ?? "null");
+  } catch {
+    return null;
+  }
+  if (!pending?.dataUrl || pending.email !== String(user.email ?? "").toLowerCase()) return null;
+  if (user.avatarUrl) {
+    clearPendingAvatar(); // they already have one
+    return null;
+  }
+  const blob = await (await fetch(pending.dataUrl)).blob();
+  const file = new File([blob], "signup-photo", { type: blob.type });
+  const url = await uploadAvatar(user.id, file, null);
+  clearPendingAvatar();
+  return url;
 }
