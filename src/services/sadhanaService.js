@@ -11,6 +11,7 @@ import {
   upsertRecord,
 } from "../data/mockSadhana";
 import { toISODate } from "../utils/dateHelpers";
+import { notifyDataChanged } from "../utils/dataChanged";
 import { calculateCurrentStreak } from "../utils/streaks";
 
 const MOCK_DELAY = 350;
@@ -135,12 +136,14 @@ export async function submitSadhana(devoteeId, date, formValues) {
       .select()
       .single();
     if (error) throw error;
+    notifyDataChanged();
     return mapRecordRow(data);
   }
 
   await delay(700);
   const entry = buildSadhanaEntry(devoteeId, date, formValues);
   upsertRecord(devoteeId, entry);
+  notifyDataChanged();
   return entry;
 }
 

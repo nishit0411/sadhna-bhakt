@@ -12,6 +12,7 @@ import { getAllRecordsForDevotee } from "../data/mockSadhana";
 import { toISODate } from "../utils/dateHelpers";
 import { calculateCurrentStreak } from "../utils/streaks";
 import { NO_GRANTH_VALUE } from "../data/granthList";
+import { onDataChanged } from "../utils/dataChanged";
 import { NO_HARIKATHA_VALUE } from "../data/harikathaList";
 
 const MOCK_DELAY = 400;
@@ -72,6 +73,10 @@ function cached(key, loader) {
 export function invalidateDevoteeCache() {
   cache.clear();
 }
+
+// Any save anywhere in the app (profile edit, Sadhana submit, photo, admin
+// changes) clears the cache, so lists and exports show the saved values.
+onDataChanged(invalidateDevoteeCache);
 
 /** Every devotee's Sadhana records, grouped by devotee id. Supabase mode only. */
 async function fetchAllRecordsGrouped(range = {}) {
