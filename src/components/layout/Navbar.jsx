@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Bell, LogOut, Menu, User as UserIcon } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useTranslation } from "../../i18n/LanguageContext";
+import { isAdminRole } from "../../utils/roles";
 import Logo from "./Logo";
 import Avatar from "../ui/Avatar";
 import LanguageSwitcher from "./LanguageSwitcher";
@@ -13,7 +14,7 @@ export default function Navbar({ onMenuClick }) {
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const profileHref = user?.role === "admin" ? "/admin/dashboard" : "/devotee/profile";
+  const profileHref = isAdminRole(user?.role) ? "/admin/dashboard" : "/devotee/profile";
 
   async function handleLogout() {
     await logout();

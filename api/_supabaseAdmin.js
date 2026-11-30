@@ -53,16 +53,23 @@ export async function requireAdmin(req) {
     .select("id, role")
     .eq("id", userData.user.id)
     .single();
-  if (profileError || profile?.role !== "admin") {
+  const role = profile?.role;
+  if (profileError || (role !== "admin" && role !== "sub_admin")) {
     return {
       error: {
         status: 403,
-        message: profileError ? `Admin check failed: ${profileError.message}` : `Admin access required (role is "${profile?.role}").`,
+        message: profileError ? `Admin check failed: ${profileError.message}` : `Admin access required (role is "${role}").`,
       },
     };
   }
 
-  return { adminUser: userData.user };
+  // Sub Admin = view only: reading is allowed, every change is refused here,
+  // whatever the browser sends.
+  if (role === "sub_admin" && req.method !== "GET") {
+    return { error: { status: 403, message: "View-only admin: this account cannot make changes." } };
+  }
+
+  return { adminUser: userData.user, role };
 }
 
 /** Pages through every auth.users row via the Admin API. */

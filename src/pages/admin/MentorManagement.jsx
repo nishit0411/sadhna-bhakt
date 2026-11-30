@@ -4,6 +4,7 @@ import { UserPlus, GraduationCap, Pencil, Trash2, Eye, EyeOff, Users } from "luc
 import * as mentorService from "../../services/mentorService";
 import { deleteUserAccount } from "../../services/adminUserService";
 import { useToast } from "../../context/ToastContext";
+import { useAuth } from "../../context/AuthContext";
 import { useTranslation } from "../../i18n/LanguageContext";
 import { friendlyErrorMessage } from "../../utils/friendlyError";
 import { INITIATION_STAGES } from "../Register";
@@ -60,6 +61,7 @@ function buildEditForm(mentor) {
 export default function MentorManagement() {
   const { t } = useTranslation();
   const { addToast } = useToast();
+  const { isReadOnlyAdmin } = useAuth(); // Sub Admin: can view mentors and their mentees, no changes
 
   const [mentors, setMentors] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -250,9 +252,11 @@ export default function MentorManagement() {
         title={t("mentor.managementTitle")}
         subtitle={t("mentor.managementSubtitle")}
         action={
-          <Button icon={UserPlus} onClick={openAdd}>
-            {t("mentor.addMentor")}
-          </Button>
+          isReadOnlyAdmin ? null : (
+            <Button icon={UserPlus} onClick={openAdd}>
+              {t("mentor.addMentor")}
+            </Button>
+          )
         }
       />
 
@@ -302,25 +306,31 @@ export default function MentorManagement() {
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-1.5">
                         {m.pending ? (
+                          isReadOnlyAdmin ? null : (
                           // Opens the same Add Mentor form, pre-filled with the name.
                           // Nothing is created until the admin submits it.
                           <Button variant="ghost" size="sm" icon={UserPlus} onClick={() => openAddForPending(m.name)}>
                             {t("mentor.createAccount")}
                           </Button>
+                          )
                         ) : (
                           <>
                             <Button variant="ghost" size="sm" icon={Users} onClick={() => openMentees(m)}>
                               {t("mentor.viewMentees")}
                             </Button>
-                            <Button variant="ghost" size="sm" icon={m.active ? EyeOff : Eye} onClick={() => toggleActive(m)}>
-                              {m.active ? t("mentor.deactivate") : t("mentor.activate")}
-                            </Button>
-                            <Button variant="ghost" size="sm" icon={Pencil} onClick={() => openEdit(m)}>
-                              {t("common.edit")}
-                            </Button>
-                            <Button variant="ghost" size="sm" icon={Trash2} onClick={() => setDeletingMentor(m)}>
-                              {t("common.delete")}
-                            </Button>
+                            {!isReadOnlyAdmin && (
+                              <>
+                                <Button variant="ghost" size="sm" icon={m.active ? EyeOff : Eye} onClick={() => toggleActive(m)}>
+                                  {m.active ? t("mentor.deactivate") : t("mentor.activate")}
+                                </Button>
+                                <Button variant="ghost" size="sm" icon={Pencil} onClick={() => openEdit(m)}>
+                                  {t("common.edit")}
+                                </Button>
+                                <Button variant="ghost" size="sm" icon={Trash2} onClick={() => setDeletingMentor(m)}>
+                                  {t("common.delete")}
+                                </Button>
+                              </>
+                            )}
                           </>
                         )}
                       </div>

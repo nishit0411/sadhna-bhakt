@@ -5,6 +5,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { useTranslation } from "../../i18n/LanguageContext";
 import { friendlyErrorMessage } from "../../utils/friendlyError";
+import { isAdminRole } from "../../utils/roles";
 import Logo from "../../components/layout/Logo";
 import DeveloperCredit from "../../components/layout/DeveloperCredit";
 import Button from "../../components/ui/Button";
@@ -53,7 +54,7 @@ export default function AdminLogin() {
     setIsSubmitting(true);
     try {
       const user = await login(form);
-      if (user.role !== "admin") {
+      if (!isAdminRole(user.role)) {
         await logout();
         setErrors({ form: t("adminLogin.notAuthorized") });
         return;
