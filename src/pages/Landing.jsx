@@ -210,8 +210,23 @@ export default function Landing() {
       </header>
 
       {/* ---------- Hero ---------- */}
-      <section className="relative flex min-h-screen items-center justify-center overflow-hidden px-5 text-center sm:px-8">
-        <img src={deityPhoto} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover object-[50%_20%]" />
+      <section className="relative flex min-h-[100svh] items-center justify-center overflow-hidden px-6 pb-20 text-center sm:px-8 landscape:min-h-screen landscape:pb-0">
+        {/* Landscape screens (laptop, tablet sideways): the photo fills the whole hero. */}
+        <img src={deityPhoto} alt="" aria-hidden="true" className="absolute inset-0 hidden h-full w-full object-cover object-[50%_20%] landscape:block" />
+        {/* Portrait screens (phone, tablet upright): a portrait screen can only show the middle deity with "cover", so show the
+            whole photo (all three deities) at the top over a blurred copy of itself. */}
+        <div className="absolute inset-0 landscape:hidden" aria-hidden="true">
+          <img src={deityPhoto} alt="" className="h-full w-full scale-125 object-cover blur-2xl" />
+          <img
+            src={deityPhoto}
+            alt=""
+            className="absolute inset-x-0 top-16 aspect-[16/10] w-full object-cover object-[50%_25%]"
+            style={{
+              WebkitMaskImage: "linear-gradient(180deg, #000 72%, transparent 100%)",
+              maskImage: "linear-gradient(180deg, #000 72%, transparent 100%)",
+            }}
+          />
+        </div>
         <div
           className="absolute inset-0"
           style={{
@@ -225,7 +240,7 @@ export default function Landing() {
           aria-hidden="true"
         />
 
-        <div className="relative mx-auto max-w-2xl pt-16">
+        <div className="relative mx-auto max-w-2xl pt-[calc(4rem+54vw)] landscape:pt-16">
           <p
             className="animate-fade-up font-display text-sm uppercase tracking-[0.35em]"
             style={{ color: GOLD_SOFT }}
@@ -234,7 +249,7 @@ export default function Landing() {
           </p>
           <h1
             className="animate-fade-up delay-1 mt-6 text-balance font-display font-semibold leading-[1.15] text-[#f7f2e7]"
-            style={{ fontSize: "clamp(2.25rem, 1.25rem + 5vw, 3.75rem)" }}
+            style={{ fontSize: "clamp(1.9rem, 0.9rem + 5vw, 3.75rem)" }}
           >
             {t("landing.heroHeadline")}
           </h1>
@@ -263,7 +278,7 @@ export default function Landing() {
       </section>
 
       {/* ---------- Thakur remembrance ---------- */}
-      <section id="thakur" className="relative overflow-hidden px-5 py-24 sm:px-8">
+      <section id="thakur" className="relative overflow-hidden px-5 py-16 sm:px-8 sm:py-24">
         <div className="mx-auto grid max-w-5xl items-center gap-14 lg:grid-cols-[0.85fr_1fr]">
           <Reveal className="relative mx-auto w-full max-w-md">
             <div
@@ -311,7 +326,7 @@ export default function Landing() {
       </section>
 
       {/* ---------- Daily Sadhna cards ---------- */}
-      <section id="sadhna" className="px-5 py-24 sm:px-8" style={{ backgroundColor: "#efe6d2" }}>
+      <section id="sadhna" className="px-4 py-16 sm:px-8 sm:py-24" style={{ backgroundColor: "#efe6d2" }}>
         <div className="mx-auto max-w-6xl">
           <Reveal className="text-center">
             <h2 className="font-display text-3xl font-semibold sm:text-4xl" style={{ color: BURGUNDY }}>
@@ -322,24 +337,24 @@ export default function Landing() {
             </p>
           </Reveal>
 
-          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-10 grid grid-cols-2 gap-3 sm:mt-14 sm:gap-5 lg:grid-cols-4">
             {DAILY_CARDS.map(({ icon: Icon, title, desc }, index) => (
               <Reveal key={title} delay={(index % 4) * 90}>
                 <div
-                  className="group flex h-full flex-col gap-4 rounded-2xl border bg-[#faf6ea] p-6 text-left transition-all duration-300 hover:-translate-y-1.5"
+                  className="group flex h-full flex-col gap-3 rounded-2xl border bg-[#faf6ea] p-4 text-left transition-all duration-300 hover:-translate-y-1.5 sm:gap-4 sm:p-6"
                   style={{ borderColor: `${GOLD}30`, boxShadow: "0 2px 14px rgba(46,13,23,0.06)" }}
                 >
                   <span
-                    className="flex h-11 w-11 items-center justify-center rounded-full transition-transform duration-300 group-hover:scale-110"
+                    className="flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-300 group-hover:scale-110 sm:h-11 sm:w-11"
                     style={{ backgroundColor: `${GOLD}1f`, color: BURGUNDY }}
                   >
-                    <Icon className="h-5 w-5" aria-hidden="true" />
+                    <Icon className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden="true" />
                   </span>
                   <div>
-                    <h3 className="font-display text-lg font-semibold" style={{ color: CHARCOAL }}>
+                    <h3 className="font-display text-base font-semibold leading-snug sm:text-lg" style={{ color: CHARCOAL }}>
                       {title}
                     </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed" style={{ color: `${CHARCOAL}99` }}>
+                    <p className="mt-1 text-xs leading-relaxed sm:mt-1.5 sm:text-sm" style={{ color: `${CHARCOAL}99` }}>
                       {desc}
                     </p>
                   </div>
@@ -351,7 +366,7 @@ export default function Landing() {
       </section>
 
       {/* ---------- Journey / progress ---------- */}
-      <section id="journey" className="px-5 py-24 sm:px-8">
+      <section id="journey" className="px-4 py-16 sm:px-8 sm:py-24">
         <div className="mx-auto max-w-5xl">
           <Reveal className="text-center">
             <h2 className="font-display text-3xl font-semibold sm:text-4xl" style={{ color: BURGUNDY }}>
@@ -362,11 +377,11 @@ export default function Landing() {
             </p>
           </Reveal>
 
-          <div className="mt-14 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-8 sm:mt-14 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-5 [&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1">
             {JOURNEY_ITEMS.map(({ icon: Icon, label, desc }, index) => (
               <Reveal key={label} delay={index * 100} className="flex flex-col items-center gap-3 text-center">
                 <span
-                  className="flex h-14 w-14 items-center justify-center rounded-full border"
+                  className="flex h-12 w-12 items-center justify-center rounded-full border sm:h-14 sm:w-14"
                   style={{ borderColor: GOLD, color: BURGUNDY }}
                 >
                   <Icon className="h-6 w-6" aria-hidden="true" />
