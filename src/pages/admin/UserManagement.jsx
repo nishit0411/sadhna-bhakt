@@ -45,15 +45,18 @@ function VerifiedBadge({ confirmedAt }) {
   );
 }
 
+const ROLE_BADGE = {
+  admin: "bg-maroon-100 text-maroon-600",
+  sub_admin: "bg-saffron-100 text-saffron-600",
+  mentor: "bg-sage-100 text-sage-600",
+};
+
 function RoleBadge({ role }) {
-  const isAdmin = role === "admin";
+  const { t } = useTranslation();
+  const key = role ?? "devotee";
   return (
-    <span
-      className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium capitalize ${
-        isAdmin ? "bg-maroon-100 text-maroon-600" : "bg-beige-300 text-brown-700"
-      }`}
-    >
-      {role ?? "devotee"}
+    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${ROLE_BADGE[key] ?? "bg-beige-300 text-brown-700"}`}>
+      {t(`roles.${key}`)}
     </span>
   );
 }
@@ -205,8 +208,10 @@ export default function UserManagement() {
             onChange={(e) => updateUrlParam("role", e.target.value)}
           >
             <option value="all">All Users</option>
-            <option value="admin">Admins</option>
-            <option value="devotee">Devotees</option>
+            <option value="admin">{t("roles.admin")}</option>
+            <option value="sub_admin">{t("roles.sub_admin")}</option>
+            <option value="mentor">{t("roles.mentor")}</option>
+            <option value="devotee">{t("roles.devotee")}</option>
           </Select>
         </div>
         <div className="min-w-[160px]">

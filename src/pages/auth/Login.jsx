@@ -7,6 +7,7 @@ import { quickLoginIds, resendVerificationEmail } from "../../services/authServi
 import { isSupabaseConfigured } from "../../lib/supabaseClient";
 import { useTranslation } from "../../i18n/LanguageContext";
 import { friendlyErrorMessage } from "../../utils/friendlyError";
+import { isAdminRole } from "../../utils/roles";
 import Logo from "../../components/layout/Logo";
 import LanguageSwitcher from "../../components/layout/LanguageSwitcher";
 import DeveloperCredit from "../../components/layout/DeveloperCredit";
@@ -40,7 +41,7 @@ export default function Login() {
   }
 
   function goToDashboard(user) {
-    if (user.role === "admin") navigate("/admin/dashboard");
+    if (isAdminRole(user.role)) navigate("/admin/dashboard");
     else if (user.role === "mentor") navigate("/mentor/dashboard");
     else navigate("/devotee/dashboard");
   }

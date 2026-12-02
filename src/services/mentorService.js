@@ -7,6 +7,7 @@
 import { supabase, isSupabaseConfigured } from "../lib/supabaseClient";
 import { authorizedRequest } from "./adminApiClient";
 import { mapProfileRow } from "./authService";
+import { notifyDataChanged } from "../utils/dataChanged";
 import { isMenteeOf } from "../utils/reportFilters";
 
 /** { id, name }[] for every active mentor — used by Register.jsx's mentor dropdown. */
@@ -60,6 +61,7 @@ export async function createMentor({ firstName, lastName, email, dob, displayOrd
 /** Edits a mentor's own profile fields, or toggles `active` (deactivate/reactivate). Reuses the normal admin RLS grant — no new endpoint needed. */
 export async function updateMentor(mentorId, updates) {
   const { data, error } = await supabase.from("profiles").update(updates).eq("id", mentorId).select().single();
+  if (!error) notifyDataChanged();
   if (error) throw error;
   return mapProfileRow(data);
 }

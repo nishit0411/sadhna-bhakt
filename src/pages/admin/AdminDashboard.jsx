@@ -99,14 +99,16 @@ export default function AdminDashboard({ mode = "admin" }) {
         <LoadingState fullHeight />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-            <StatCard
-              icon={Users}
-              label={isMentor ? t("mentor.totalMentees") : t("admin.totalDevotees")}
-              value={overview.totalDevotees}
-              tone="maroon"
-              onClick={toDevotees()}
-            />
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+            <div className="col-span-2 sm:col-span-1">
+              <StatCard
+                icon={Users}
+                label={isMentor ? t("mentor.totalMentees") : t("admin.totalDevotees")}
+                value={overview.totalDevotees}
+                tone="maroon"
+                onClick={toDevotees()}
+              />
+            </div>
             <StatCard
               icon={CheckCircle2}
               label={t("admin.submittedOn", { day: dayLabel })}

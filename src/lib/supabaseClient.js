@@ -11,7 +11,16 @@ const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
  */
 export const isSupabaseConfigured = Boolean(url && anonKey);
 
-export const supabase = isSupabaseConfigured ? createClient(url, anonKey) : null;
+// Stay signed in: the session is kept in localStorage (survives closing the
+// tab/browser) and its access token is refreshed automatically before it
+// expires, including when the app comes back to the foreground. These are
+// supabase-js defaults, spelled out so they are never changed by accident.
+// The storage key is left at its default — changing it would sign everyone out.
+export const supabase = isSupabaseConfigured
+  ? createClient(url, anonKey, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+    })
+  : null;
 
 /**
  * A password-reset email link lands the user back on this app with

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { User, Sparkles, Heart, MapPin, Landmark, Phone, Mail, ArrowRight, Cake } from "lucide-react";
+import { User, Sparkles, Heart, MapPin, Landmark, Phone, Mail, ArrowRight, Cake, Camera } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { useTranslation } from "../i18n/LanguageContext";
@@ -16,6 +16,8 @@ import ProgressBar from "../components/ui/ProgressBar";
 import FormSection from "../components/FormSection";
 import FormInput from "../components/FormInput";
 import CityInput from "../components/CityInput";
+import PhotoPicker from "../components/PhotoPicker";
+import { prepareAvatar, savePendingAvatar } from "../services/avatarService";
 import FormSelect from "../components/FormSelect";
 import GenderSelector from "../components/GenderSelector";
 import CheckboxGroup from "../components/sadhana/CheckboxGroup";
@@ -63,6 +65,28 @@ export default function Register() {
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [pendingEmail, setPendingEmail] = useState(null);
+  // Optional profile photo: resized preview now, uploaded at first sign-in.
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState(null);
+  const [isPhotoPickerOpen, setIsPhotoPickerOpen] = useState(false);
+
+  async function handlePhotoChosen(file) {
+    try {
+      const blob = await prepareAvatar(file); // validates + 256px preview
+      if (photoPreview) URL.revokeObjectURL(photoPreview);
+      setPhotoPreview(URL.createObjectURL(blob));
+      setPhotoFile(file);
+    } catch (err) {
+      const key = { type: "profile.photoErrType", size: "profile.photoErrSize", decode: "profile.photoErrDecode" }[err?.code];
+      addToast(t(key ?? "profile.photoErrUpload"), "error");
+    }
+  }
+
+  function removePhoto() {
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    setPhotoPreview(null);
+    setPhotoFile(null);
+  }
   const [mentors, setMentors] = useState([]);
 
   useEffect(() => {
@@ -130,6 +154,10 @@ export default function Register() {
         gurudevName: form.gurudevName === "Other" ? form.gurudevOther.trim() : form.gurudevName,
       };
       const result = await register(submission);
+      if (photoFile) {
+        // Kept on this device and uploaded automatically at first sign-in.
+        await savePendingAvatar(form.email, photoFile).catch(() => {});
+      }
       if (result?.pendingEmailConfirmation) {
         setPendingEmail(result.email);
       } else {
@@ -190,6 +218,35 @@ export default function Register() {
 
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
           <FormSection icon={User} title={t("register.personalInfoTitle")} description={t("register.personalInfoDesc")}>
+            <div className="flex items-center gap-4 sm:col-span-2">
+              <button
+                type="button"
+                onClick={() => setIsPhotoPickerOpen(true)}
+                aria-label={photoPreview ? t("photo.change") : t("photo.add")}
+                className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-maroon-200 bg-cream-100 text-maroon-400 hover:border-saffron-400 focus:outline-none focus:ring-2 focus:ring-saffron-300"
+              >
+                {photoPreview ? (
+                  <img src={photoPreview} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  <Camera className="h-7 w-7" aria-hidden="true" />
+                )}
+              </button>
+              <div className="flex flex-col items-start gap-1">
+                <p className="text-sm font-medium text-brown-700">{t("photo.optional")}</p>
+                <div className="flex gap-3">
+                  <button type="button" onClick={() => setIsPhotoPickerOpen(true)} className="text-sm font-medium text-maroon-600 hover:underline">
+                    {photoPreview ? t("photo.change") : t("photo.add")}
+                  </button>
+                  {photoPreview && (
+                    <button type="button" onClick={removePhoto} className="text-sm text-brown-500 hover:text-clay-600">
+                      {t("photo.remove")}
+                    </button>
+                  )}
+                </div>
+                {photoPreview && <p className="text-xs text-brown-500">{t("photo.pendingNote")}</p>}
+              </div>
+              <PhotoPicker isOpen={isPhotoPickerOpen} onClose={() => setIsPhotoPickerOpen(false)} onFile={handlePhotoChosen} />
+            </div>
             <div data-error={Boolean(errors.firstName)}>
               <FormInput
                 label={t("register.firstName")}

@@ -51,7 +51,8 @@
     "mentorReports": "Reports",
     "mentorAnalytics": "Analytics",
     "mentorDevotees": "Devotees",
-    "mentorHome": "Dashboard"
+    "mentorHome": "Dashboard",
+    "adminUsersShort": "Users"
   },
   "mentor": {
     "activeMentees": "Active Mentees",
@@ -197,7 +198,8 @@
     "footerClosing": "All glories to Sri Guru and Gauranga.",
     "adminLoginLink": "Admin",
     "privacyLink": "Privacy Policy",
-    "termsLink": "Terms of Service"
+    "termsLink": "Terms of Service",
+    "radhaKrishnaCaption": "Sri Sri Radha Krishna"
   },
   "auth": {
     "welcomeBack": "Welcome Back",
@@ -710,7 +712,21 @@
     "nextDay": "Next day",
     "consistencyHint": "Average of days with a report ÷ days in the period.",
     "mostActiveHint": "Devotees reporting on 80%+ of days.",
-    "activityConsistencyHint": "% of reports where each practice was done (Mala: average vs 16 rounds)."
+    "activityConsistencyHint": "% of reports where each practice was done (Mala: average vs 16 rounds).",
+    "viewOnlyBanner": "View-only access — you can see and export everything, but cannot make changes.",
+    "accessTitle": "Access level",
+    "accessNote": "Super Admin can change everything. Sub Admin sees every admin page and can export, but cannot edit, create or delete anything.",
+    "accessRole": "Role",
+    "accessDevoteeDesc": "Devotee — normal account, fills daily Sadhana",
+    "accessSubAdminDesc": "Sub Admin — view only",
+    "accessSuperAdminDesc": "Super Admin — full access",
+    "accessSave": "Change access",
+    "accessUpdated": "Access changed to {{role}}.",
+    "accessSelf": "You can't change your own access level.",
+    "accessMentor": "This is a mentor account. Mentors are managed on the Mentors page.",
+    "accessConfirm": "Change access level?",
+    "accessConfirmBody": "{{email}} will become {{role}}. They get the new access the next time the page loads.",
+    "accessFailed": "Access level was not changed. Run the Sub Admin SQL in Supabase first."
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -724,5 +740,33 @@
     "sessionExpired": "Your session has expired. Please start again.",
     "currentPasswordIncorrect": "Your current password is incorrect.",
     "loadFailed": "Couldn't load this page. Please try again."
+  },
+  "unsaved": {
+    "title": "Unsaved changes",
+    "body": "You have changes that are not saved yet. Do you want to save them before leaving?",
+    "save": "Save",
+    "dontSave": "Don't save",
+    "keepEditing": "Keep editing"
+  },
+  "photo": {
+    "title": "Profile photo",
+    "takeSelfie": "Take a selfie",
+    "takeSelfieDesc": "Use your camera",
+    "gallery": "Choose from gallery",
+    "galleryDesc": "Pick a photo from your phone or computer",
+    "capture": "Capture",
+    "back": "Back",
+    "cameraBlocked": "Camera access was blocked or isn't available. You can allow it in your browser settings, or choose a photo from the gallery.",
+    "optional": "Profile photo (optional)",
+    "add": "Add photo",
+    "change": "Change photo",
+    "remove": "Remove",
+    "pendingNote": "Your photo will be added to your profile when you first sign in."
+  },
+  "roles": {
+    "admin": "Super Admin",
+    "sub_admin": "Sub Admin",
+    "mentor": "Mentor",
+    "devotee": "Devotee"
   }
 }

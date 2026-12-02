@@ -22,7 +22,7 @@ import { useAuth } from "../context/AuthContext";
 import guruPhotoMeditating from "../assets/guru-photo-1-meditating.jpeg";
 import guruPhotoGarlanded from "../assets/guru-photo-2-garlanded.jpeg";
 import deityPhoto from "../assets/deities-radha-krishna-balaram.jpeg";
-import vrindavanAltarPhoto from "../assets/deities-vrindavan-altar.jpeg";
+import radhaKrishnaPhoto from "../assets/radha-krishna-garden.jpeg";
 
 // Antique-gold / royal-burgundy palette, scoped to this page's dark
 // hero/footer sections — matches the shared maroon/saffron design tokens
@@ -273,9 +273,9 @@ export default function Landing() {
             />
             <div
               className="relative overflow-hidden rounded-[1.45rem] border-4 border-double"
-              style={{ borderColor: GOLD_SOFT, backgroundColor: BURGUNDY_DEEP, aspectRatio: "1840 / 1304" }}
+              style={{ borderColor: GOLD_SOFT, backgroundColor: BURGUNDY_DEEP, aspectRatio: "1051 / 774" }}
             >
-              <img src={vrindavanAltarPhoto} alt={t("landing.deityCaption")} className="h-full w-full object-cover" />
+              <img src={radhaKrishnaPhoto} alt={t("landing.radhaKrishnaCaption")} className="h-full w-full object-cover" />
             </div>
           </Reveal>
 

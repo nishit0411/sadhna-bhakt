@@ -9,6 +9,7 @@
  */
 import { supabase, isSupabaseConfigured, PASSWORD_RECOVERY_FLAG_KEY } from "../lib/supabaseClient";
 import { MOCK_DEVOTEES, CURRENT_DEVOTEE_ID, CURRENT_ADMIN_ID } from "../data/mockDevotees";
+import { notifyDataChanged } from "../utils/dataChanged";
 import { dobToPassword } from "../utils/dateHelpers";
 
 const SESSION_KEY = "sadhana_bhakti_session";
@@ -265,6 +266,7 @@ export async function register(form) {
 }
 
 export async function logout() {
+  clearCachedProfile();
   if (isSupabaseConfigured) {
     const { error } = await supabase.auth.signOut();
     sessionStorage.removeItem(PASSWORD_RECOVERY_FLAG_KEY);
@@ -274,6 +276,58 @@ export async function logout() {
 
   await delay(200);
   localStorage.removeItem(SESSION_KEY);
+}
+
+// Last successfully loaded profile of the signed-in user, so a brief network
+// failure (weak mobile data, app resumed from background) doesn't sign them
+// out. Only the signed-in user's own profile is stored, and it is cleared on
+// logout. The session itself is still validated by Supabase.
+const PROFILE_CACHE_KEY = "sadhanaBhakti:profile";
+
+function cacheOwnProfile(profile) {
+  try {
+    if (profile) localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(profile));
+  } catch {
+    // storage unavailable — nothing to cache
+  }
+}
+
+function readCachedProfile(userId) {
+  try {
+    const cached = JSON.parse(localStorage.getItem(PROFILE_CACHE_KEY) ?? "null");
+    return cached?.id === userId ? cached : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Instant start: when this device has a valid stored session AND the same
+ * user's profile from last time, return that profile without waiting for the
+ * network (getSession() then refreshes it in the background). Same checks as
+ * getSession() — recovery links and unconfirmed emails never count.
+ */
+export async function getCachedSessionUser() {
+  if (!isSupabaseConfigured) return null;
+  const { data } = await supabase.auth.getSession(); // local read, no network unless the token needs refreshing
+  const session = data.session;
+  if (!session) return null;
+  if (sessionStorage.getItem(PASSWORD_RECOVERY_FLAG_KEY) === "1") return null;
+  if (!session.user.email_confirmed_at) return null;
+  return readCachedProfile(session.user.id);
+}
+
+/** Saves the signed-in user's own profile as the offline fallback (see getSession). */
+export function rememberOwnProfile(profile) {
+  cacheOwnProfile(profile);
+}
+
+export function clearCachedProfile() {
+  try {
+    localStorage.removeItem(PROFILE_CACHE_KEY);
+  } catch {
+    // ignore
+  }
 }
 
 export async function getSession() {
@@ -302,9 +356,14 @@ export async function getSession() {
     }
 
     try {
-      return await fetchProfile(data.session.user.id);
+      const profile = await fetchProfile(data.session.user.id);
+      cacheOwnProfile(profile);
+      return profile;
     } catch {
-      return null;
+      // Valid session but the profile couldn't be loaded right now (offline,
+      // timeout). Keep the user signed in with their last known profile
+      // instead of logging them out; it refreshes on the next successful load.
+      return readCachedProfile(data.session.user.id);
     }
   }
 
@@ -470,6 +529,7 @@ export async function updateProfile(userId, updates) {
       })
       .eq("id", userId);
     if (error) throw error;
+    notifyDataChanged();
     return fetchProfile(userId);
   }
 

@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import * as authService from "../services/authService";
+import { uploadPendingAvatar } from "../services/avatarService";
 import { supabase, isSupabaseConfigured } from "../lib/supabaseClient";
+import { isAdminRole, SUB_ADMIN, SUPER_ADMIN } from "../utils/roles";
 
 const AuthContext = createContext(null);
 
@@ -40,34 +42,80 @@ export function AuthProvider({ children }) {
   const [hasAccountOnDevice, setHasAccountOnDevice] = useState(readHasAccount);
 
   useEffect(() => {
+    let active = true;
+    // 1. Instant: signed in on this device before → show the app right away
+    //    with the last saved profile (no waiting for the network).
+    authService
+      .getCachedSessionUser()
+      .then((cached) => {
+        if (active && cached) {
+          setUser(cached);
+          setIsLoading(false);
+        }
+      })
+      .catch(() => {});
+    // 2. Then confirm with the server and load the latest profile.
     authService
       .getSession()
       .then((sessionUser) => {
+        if (!active) return;
         setUser(sessionUser);
         if (sessionUser) {
           markHasAccount();
           setHasAccountOnDevice(true);
         }
       })
-      .finally(() => setIsLoading(false));
+      .finally(() => active && setIsLoading(false));
 
     // Keep the app's user in sync with Supabase's own session changes —
     // token refresh, sign-out in another tab, or the redirect back from an
     // email confirmation link.
-    if (!isSupabaseConfigured) return;
-    const { data: subscription } = supabase.auth.onAuthStateChange(() => {
+    if (!isSupabaseConfigured) {
+      return () => {
+        active = false;
+      };
+    }
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT" || !session) {
+        setUser(null);
+        return;
+      }
+      // The hourly token refresh doesn't change who is signed in — don't
+      // re-load the profile (a failed re-load used to sign people out).
+      if (event === "TOKEN_REFRESHED") return;
       authService.getSession().then(setUser);
     });
-    return () => subscription.subscription.unsubscribe();
+    return () => {
+      active = false;
+      subscription.subscription.unsubscribe();
+    };
+  }, []);
+
+  // A photo chosen at sign-up is uploaded the first time that user signs in on this device.
+  const attachPendingPhoto = useCallback((signedInUser) => {
+    uploadPendingAvatar(signedInUser)
+      .then((avatarUrl) => {
+        if (!avatarUrl) return;
+        setUser((prev) => {
+          const next = prev && prev.id === signedInUser.id ? { ...prev, avatarUrl } : prev;
+          authService.rememberOwnProfile(next);
+          return next;
+        });
+      })
+      .catch(() => {
+        // Photo upload is best effort — they can add one from My Profile.
+      });
   }, []);
 
   const login = useCallback(async (credentials) => {
     const loggedInUser = await authService.login(credentials);
+    authService.rememberOwnProfile(loggedInUser);
     setUser(loggedInUser);
+    attachPendingPhoto(loggedInUser);
     markHasAccount();
     setHasAccountOnDevice(true);
     return loggedInUser;
-  }, []);
+  }, [attachPendingPhoto]);
 
   const register = useCallback(async (form) => {
     const result = await authService.register(form);
@@ -110,20 +158,27 @@ export function AuthProvider({ children }) {
 
   const updateProfile = useCallback(async (updates) => {
     const updated = await authService.updateProfile(user.id, updates);
+    authService.rememberOwnProfile(updated);
     setUser(updated);
     return updated;
   }, [user]);
 
   // Profile photo changed (uploaded/removed via avatarService) — update in place.
   const setAvatarUrl = useCallback((avatarUrl) => {
-    setUser((prev) => (prev ? { ...prev, avatarUrl } : prev));
+    setUser((prev) => {
+      const next = prev ? { ...prev, avatarUrl } : prev;
+      authService.rememberOwnProfile(next);
+      return next;
+    });
   }, []);
 
   const value = {
     user,
     isAuthenticated: Boolean(user),
     isLoading,
-    isAdmin: user?.role === "admin",
+    isAdmin: isAdminRole(user?.role), // Super Admin or Sub Admin
+    isSuperAdmin: user?.role === SUPER_ADMIN,
+    isReadOnlyAdmin: user?.role === SUB_ADMIN, // view only: hide every edit control
     hasAccountOnDevice,
     login,
     register,

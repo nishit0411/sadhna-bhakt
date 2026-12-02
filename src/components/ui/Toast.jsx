@@ -11,7 +11,7 @@ export default function ToastStack({ toasts, onDismiss }) {
 
   return (
     <div
-      className="fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2 px-4 sm:bottom-6 sm:items-end sm:right-6 sm:left-auto"
+      className="fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2 px-4 sm:items-end sm:right-6 sm:left-auto lg:bottom-6"
       role="region"
       aria-label="Notifications"
     >

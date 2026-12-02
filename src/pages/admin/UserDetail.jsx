@@ -11,10 +11,14 @@ import {
   X,
   TriangleAlert,
   Fingerprint,
+  UserCog,
 } from "lucide-react";
-import { getUserById, deleteUserAccount, adminChangeEmail, adminChangePassword, clearUserListCache } from "../../services/adminUserService";
+import { getUserById, deleteUserAccount, adminChangeEmail, adminChangePassword, clearUserListCache, setUserRole } from "../../services/adminUserService";
 import { updateProfile, requestPasswordReset } from "../../services/authService";
 import { useToast } from "../../context/ToastContext";
+import { useAuth } from "../../context/AuthContext";
+import { ASSIGNABLE_ROLES } from "../../utils/roles";
+import Select from "../../components/ui/Select";
 import { useTranslation } from "../../i18n/LanguageContext";
 import { friendlyErrorMessage } from "../../utils/friendlyError";
 import { GURUDEV_OPTIONS, INITIATION_STAGES, PHONE_PATTERN } from "../Register";
@@ -29,6 +33,7 @@ import GenderSelector from "../../components/GenderSelector";
 import CheckboxGroup from "../../components/sadhana/CheckboxGroup";
 import Button from "../../components/ui/Button";
 import Modal from "../../components/ui/Modal";
+import { useUnsavedChangesGuard } from "../../hooks/useUnsavedChangesGuard";
 import LoadingState from "../../components/ui/LoadingState";
 
 const PRESET_GURUDEVS = GURUDEV_OPTIONS.filter((g) => g !== "Other");
@@ -71,6 +76,8 @@ export default function UserDetail() {
   const navigate = useNavigate();
   const { addToast } = useToast();
   const { t } = useTranslation();
+  // Sub Admin sees this page read-only; only a Super Admin gets edit / account / access controls.
+  const { user: me, isReadOnlyAdmin, isSuperAdmin } = useAuth();
 
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -82,6 +89,9 @@ export default function UserDetail() {
   const [isSaving, setIsSaving] = useState(false);
   const [isSendingReset, setIsSendingReset] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [roleDraft, setRoleDraft] = useState(null); // access level picked but not yet applied
+  const [isRoleConfirmOpen, setIsRoleConfirmOpen] = useState(false);
+  const [isSavingRole, setIsSavingRole] = useState(false);
 
   // --- Account Management (admin-initiated credential changes) -------------
   // Both submit to /api/admin/credentials, which re-verifies the admin
@@ -166,10 +176,11 @@ export default function UserDetail() {
     return next;
   }
 
+  /** Resolves true when saved (used by the Save / Don't save prompt). */
   async function handleSave() {
     const validationErrors = validate();
     setErrors(validationErrors);
-    if (Object.keys(validationErrors).length) return;
+    if (Object.keys(validationErrors).length) return false;
 
     setIsSaving(true);
     try {
@@ -193,12 +204,24 @@ export default function UserDetail() {
       addToast("Profile updated successfully.");
       setIsEditing(false);
       load();
+      return true;
     } catch (err) {
       addToast(friendlyErrorMessage(err, t), "error");
+      return false;
     } finally {
       setIsSaving(false);
     }
   }
+  function discardEdits() {
+    setForm(buildFormFromProfile(user?.profile ?? null));
+    setErrors({});
+    setIsEditing(false);
+  }
+
+  // Unsaved changes: the form differs from the saved profile.
+  const isDirty = isEditing && JSON.stringify(form) !== JSON.stringify(buildFormFromProfile(user?.profile ?? null));
+  const { dialog: unsavedDialog } = useUnsavedChangesGuard({ isDirty, onSave: handleSave, onDiscard: discardEdits });
+
 
   async function handleSendPasswordReset() {
     setIsSendingReset(true);
@@ -209,6 +232,23 @@ export default function UserDetail() {
       addToast(friendlyErrorMessage(err, t), "error");
     } finally {
       setIsSendingReset(false);
+    }
+  }
+
+  async function handleRoleChange() {
+    setIsSavingRole(true);
+    try {
+      await setUserRole(id, roleDraft);
+      addToast(t("admin.accessUpdated", { role: t(`roles.${roleDraft}`) }));
+      setIsRoleConfirmOpen(false);
+      setRoleDraft(null);
+      load();
+    } catch (err) {
+      const refused = err?.message === "ROLE_NOT_CHANGED" || err?.code === "23514";
+      addToast(refused ? t("admin.accessFailed") : friendlyErrorMessage(err, t), "error");
+      setIsRoleConfirmOpen(false);
+    } finally {
+      setIsSavingRole(false);
     }
   }
 
@@ -244,11 +284,12 @@ export default function UserDetail() {
 
   return (
     <div className="flex flex-col gap-6">
+      {unsavedDialog}
       <Link to="/admin/users" className="inline-flex items-center gap-1.5 text-sm font-medium text-brown-500 hover:text-maroon-600">
         <ArrowLeft className="h-4 w-4" /> Back to User Management
       </Link>
 
-      <PageHeader title={user.email} subtitle={`Role: ${user.profile?.role ?? "devotee"}`} />
+      <PageHeader title={user.email} subtitle={`${t("admin.accessRole")}: ${t(`roles.${user.profile?.role ?? "devotee"}`)}`} />
 
       <Card>
         <div className="mb-4 flex items-center gap-2.5">
@@ -287,6 +328,7 @@ export default function UserDetail() {
             <h2 className="font-display text-lg font-semibold text-maroon-600">Profile Information</h2>
           </div>
           {user.profile &&
+            !isReadOnlyAdmin &&
             (!isEditing ? (
               <Button variant="ghost" size="sm" icon={Pencil} onClick={() => setIsEditing(true)}>
                 Edit Profile
@@ -413,6 +455,45 @@ export default function UserDetail() {
         )}
       </Card>
 
+      {isSuperAdmin && user.profile && (
+        <Card>
+          <div className="mb-2 flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-saffron-100 text-maroon-600">
+              <UserCog className="h-[18px] w-[18px]" />
+            </span>
+            <h2 className="font-display text-lg font-semibold text-maroon-600">{t("admin.accessTitle")}</h2>
+          </div>
+          <p className="text-xs text-brown-500">{t("admin.accessNote")}</p>
+          {user.profile.role === "mentor" ? (
+            <p className="mt-4 text-sm text-brown-700">{t("admin.accessMentor")}</p>
+          ) : user.id === me?.id ? (
+            <p className="mt-4 text-sm text-brown-700">{t("admin.accessSelf")}</p>
+          ) : (
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+              <div className="sm:w-80">
+                <Select
+                  name="accessRole"
+                  label={t("admin.accessRole")}
+                  value={roleDraft ?? user.profile.role ?? "devotee"}
+                  onChange={(e) => setRoleDraft(e.target.value === (user.profile.role ?? "devotee") ? null : e.target.value)}
+                >
+                  {ASSIGNABLE_ROLES.map((r) => (
+                    <option key={r} value={r}>
+                      {t(r === "devotee" ? "admin.accessDevoteeDesc" : r === "sub_admin" ? "admin.accessSubAdminDesc" : "admin.accessSuperAdminDesc")}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <Button variant="outline" disabled={!roleDraft} onClick={() => setIsRoleConfirmOpen(true)}>
+                {t("admin.accessSave")}
+              </Button>
+            </div>
+          )}
+        </Card>
+      )}
+
+      {!isReadOnlyAdmin && (
+      <>
       {/* ---------- Account Management ---------- */}
       <Card className="mt-6">
         <h3 className="font-display text-lg font-semibold text-maroon-600">{t("admin.acctTitle")}</h3>
@@ -501,6 +582,22 @@ export default function UserDetail() {
           </div>
         </div>
       </Card>
+      </>
+      )}
+
+      <Modal isOpen={isRoleConfirmOpen} onClose={() => setIsRoleConfirmOpen(false)} title={t("admin.accessConfirm")} size="sm">
+        <p className="text-sm text-brown-600">
+          {t("admin.accessConfirmBody", { email: user.email, role: roleDraft ? t(`roles.${roleDraft}`) : "" })}
+        </p>
+        <div className="mt-6 flex justify-end gap-3">
+          <Button variant="ghost" onClick={() => setIsRoleConfirmOpen(false)} disabled={isSavingRole}>
+            {t("common.cancel")}
+          </Button>
+          <Button variant="primary" isLoading={isSavingRole} onClick={handleRoleChange}>
+            {t("admin.accessSave")}
+          </Button>
+        </div>
+      </Modal>
 
       <Modal
         isOpen={Boolean(confirmKind)}

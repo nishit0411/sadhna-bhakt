@@ -1,7 +1,9 @@
 /**
  * Client for the /api/admin/users serverless function. Supabase mode only.
  */
+import { notifyDataChanged, onDataChanged } from "../utils/dataChanged";
 import { authorizedRequest as rawRequest } from "./adminApiClient";
+import { supabase } from "../lib/supabaseClient";
 
 /*
  * Short-lived cache for the user list. Each list call makes the server load
@@ -16,10 +18,14 @@ const listCache = new Map();
 export function clearUserListCache() {
   listCache.clear();
 }
+onDataChanged(clearUserListCache);
 
 function authorizedRequest(path, init) {
   if (init?.method && init.method !== "GET") {
-    return rawRequest(path, init).finally(clearUserListCache);
+    return rawRequest(path, init).finally(() => {
+      clearUserListCache();
+      notifyDataChanged(); // lists/reports/exports reload saved data
+    });
   }
   return rawRequest(path, init);
 }
@@ -87,4 +93,18 @@ export async function adminChangePassword(userId, password) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ userId, password }),
   });
+}
+
+/**
+ * Super Admin only: change an account's access level ("devotee" | "sub_admin" | "admin").
+ * Database rules allow this only for a Super Admin (RLS + prevent_role_self_escalation);
+ * if nothing was updated the change was refused, so this throws instead of
+ * reporting success.
+ */
+export async function setUserRole(userId, role) {
+  const { data, error } = await supabase.from("profiles").update({ role }).eq("id", userId).select("id, role");
+  if (error) throw error;
+  if (!data?.length || data[0].role !== role) throw new Error("ROLE_NOT_CHANGED");
+  clearUserListCache();
+  notifyDataChanged();
 }

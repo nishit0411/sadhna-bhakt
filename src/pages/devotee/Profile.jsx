@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
+import { useUnsavedChangesGuard } from "../../hooks/useUnsavedChangesGuard";
 
 // Turn back on once daily/weekly reminders are implemented.
 const SHOW_NOTIFICATION_PREFS = false;
@@ -17,6 +18,7 @@ import Modal from "../../components/ui/Modal";
 import FormInput from "../../components/FormInput";
 import CityInput from "../../components/CityInput";
 import Avatar from "../../components/ui/Avatar";
+import PhotoPicker from "../../components/PhotoPicker";
 import { uploadAvatar, removeAvatar } from "../../services/avatarService";
 import DobInput from "../../components/DobInput";
 import FormSelect from "../../components/FormSelect";
@@ -182,11 +184,9 @@ export default function Profile() {
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
-  const photoInputRef = useRef(null);
+  const [isPhotoPickerOpen, setIsPhotoPickerOpen] = useState(false);
 
-  async function handlePhotoChosen(e) {
-    const file = e.target.files?.[0];
-    e.target.value = ""; // allow choosing the same file again later
+  async function handlePhotoChosen(file) {
     if (!file) return;
     setPhotoBusy(true);
     try {
@@ -262,13 +262,14 @@ export default function Profile() {
     return next;
   }
 
+  /** Resolves true when saved (used by the Save / Don't save prompt). */
   async function handleSave() {
     const validationErrors = validate();
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length) {
       const firstErrorField = document.querySelector("[data-error='true']");
       firstErrorField?.scrollIntoView({ behavior: "smooth", block: "center" });
-      return;
+      return false;
     }
 
     setIsSaving(true);
@@ -295,8 +296,10 @@ export default function Profile() {
       });
       addToast(emailChanged ? t("profile.emailChangePending") : t("profile.profileUpdated"), emailChanged ? "info" : "success");
       setIsEditing(false);
+      return true;
     } catch (err) {
       addToast(friendlyErrorMessage(err, t), "error");
+      return false;
     } finally {
       setIsSaving(false);
     }
@@ -308,6 +311,10 @@ export default function Profile() {
     setIsEditing(false);
   }
 
+  // Unsaved changes: the form differs from what is saved on the profile.
+  const isDirty = isEditing && JSON.stringify(form) !== JSON.stringify(buildFormFromUser(user));
+  const { dialog: unsavedDialog } = useUnsavedChangesGuard({ isDirty, onSave: handleSave, onDiscard: handleCancel });
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("profile.pageTitle")} subtitle={t("profile.subtitle")} />
@@ -316,7 +323,7 @@ export default function Profile() {
         <div className="flex shrink-0 flex-col items-center gap-2">
           <button
             type="button"
-            onClick={() => photoInputRef.current?.click()}
+            onClick={() => setIsPhotoPickerOpen(true)}
             disabled={photoBusy || !isSupabaseConfigured}
             aria-label={t("profile.changePhoto")}
             className="group relative rounded-full focus:outline-none focus:ring-2 focus:ring-saffron-300 disabled:cursor-wait"
@@ -327,7 +334,7 @@ export default function Profile() {
             </span>
             {photoBusy && <span className="absolute inset-0 animate-pulse rounded-full bg-white/50" />}
           </button>
-          <input ref={photoInputRef} type="file" accept="image/*" className="hidden" onChange={handlePhotoChosen} />
+          <PhotoPicker isOpen={isPhotoPickerOpen} onClose={() => setIsPhotoPickerOpen(false)} onFile={handlePhotoChosen} />
           {user.avatarUrl && (
             <button
               type="button"
@@ -664,6 +671,8 @@ export default function Profile() {
           </div>
         </div>
       </Card>
+
+      {unsavedDialog}
 
       <ChangePasswordModal
         isOpen={isPasswordModalOpen}
