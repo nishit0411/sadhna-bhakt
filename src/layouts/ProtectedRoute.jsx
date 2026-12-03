@@ -1,14 +1,7 @@
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import LoadingState from "../components/ui/LoadingState";
-import { isAdminRole } from "../utils/roles";
-
-const DASHBOARD_BY_ROLE = {
-  admin: "/admin/dashboard",
-  sub_admin: "/admin/dashboard",
-  mentor: "/mentor/dashboard",
-  devotee: "/devotee/dashboard",
-};
+import { dashboardPathFor, isAdminRole } from "../utils/roles";
 
 export default function ProtectedRoute({ role }) {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -18,7 +11,7 @@ export default function ProtectedRoute({ role }) {
   // Both Super Admin and Sub Admin open the /admin pages.
   const allowed = role === "admin" ? isAdminRole(user?.role) : user?.role === role;
   if (role && !allowed) {
-    return <Navigate to={DASHBOARD_BY_ROLE[user?.role] ?? "/login"} replace />;
+    return <Navigate to={dashboardPathFor(user?.role)} replace />;
   }
 
   return <Outlet />;

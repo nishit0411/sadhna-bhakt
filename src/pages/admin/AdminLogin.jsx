@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, Navigate } from "react-router-dom";
 import { ShieldCheck, Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
@@ -29,7 +29,7 @@ const BURGUNDY_DEEP = "#2e0d17";
  * authorization check by itself; the database role is the source of truth.
  */
 export default function AdminLogin() {
-  const { login, logout } = useAuth();
+  const { login, logout, isAuthenticated, user } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -68,6 +68,11 @@ export default function AdminLogin() {
     }
   }
 
+
+  // Already signed in as Super Admin / Sub Admin on this device: open the admin dashboard.
+  if (isAuthenticated && isAdminRole(user?.role) && !isSubmitting) {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10" style={{ backgroundColor: CHARCOAL }}>
       <div

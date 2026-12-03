@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useLocation, Link } from "react-router-dom";
+import { useNavigate, useLocation, Link, Navigate } from "react-router-dom";
 import { Mail, MailWarning } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
@@ -7,7 +7,7 @@ import { quickLoginIds, resendVerificationEmail } from "../../services/authServi
 import { isSupabaseConfigured } from "../../lib/supabaseClient";
 import { useTranslation } from "../../i18n/LanguageContext";
 import { friendlyErrorMessage } from "../../utils/friendlyError";
-import { isAdminRole } from "../../utils/roles";
+import { dashboardPathFor } from "../../utils/roles";
 import Logo from "../../components/layout/Logo";
 import LanguageSwitcher from "../../components/layout/LanguageSwitcher";
 import DeveloperCredit from "../../components/layout/DeveloperCredit";
@@ -21,7 +21,7 @@ function isUnconfirmedEmailError(err) {
 }
 
 export default function Login() {
-  const { login, loginAs } = useAuth();
+  const { login, loginAs, isAuthenticated, user } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -40,10 +40,8 @@ export default function Login() {
     setUnverifiedEmail(null);
   }
 
-  function goToDashboard(user) {
-    if (isAdminRole(user.role)) navigate("/admin/dashboard");
-    else if (user.role === "mentor") navigate("/mentor/dashboard");
-    else navigate("/devotee/dashboard");
+  function goToDashboard(signedInUser) {
+    navigate(dashboardPathFor(signedInUser.role));
   }
 
   async function handleSubmit(e) {
@@ -108,6 +106,12 @@ export default function Login() {
     goToDashboard(user);
   }
 
+
+  // Already signed in on this device (the session survives closing the browser):
+  // skip the form and open their dashboard.
+  if (isAuthenticated && !isSubmitting && !isOtpSubmitting) {
+    return <Navigate to={dashboardPathFor(user.role)} replace />;
+  }
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-cream-50 px-4 py-10">
       <div className="devotional-pattern pointer-events-none absolute inset-0 opacity-50" />
