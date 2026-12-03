@@ -199,7 +199,9 @@
     "adminLoginLink": "एडमिन",
     "privacyLink": "गोपनीयता नीति",
     "termsLink": "सेवा की शर्तें",
-    "radhaKrishnaCaption": "श्री श्री राधा कृष्ण"
+    "radhaKrishnaCaption": "श्री श्री राधा कृष्ण",
+    "myDashboard": "मेरा डैशबोर्ड",
+    "continueSadhnaButton": "अपनी साधना जारी रखें"
   },
   "auth": {
     "welcomeBack": "आपका स्वागत है",
@@ -390,7 +392,7 @@
     "malaQuestion": "आज आपने \"हरे कृष्ण महामंत्र\" की कितनी माला जप की?",
     "totalMalaLabel": "कुल माला",
     "totalMalaHelper": "ऊपर दिए गए दोनों फ़ील्ड से स्वतः गणना की जाती है। खाली छोड़ने पर 0 माना जाएगा, अधिकतम प्रत्येक में 100।",
-    "malaOnAsanLabel": "आसन पर पूरी की गई माला",
+    "malaOnAsanLabel": "आसन पर या बिना किसी व्यवधान (मोबाइल, टीवी आदि) के पूरी की गई माला",
     "malaWithoutAsanLabel": "बिना आसन पूरी की गई माला",
     "tulsiTitle": "तुलसी सेवा",
     "tulsiQuestion": "क्या आज आपने तुलसी आरती, तुलसी जल अर्पण और तुलसी परिक्रमा की?",

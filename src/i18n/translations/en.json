@@ -199,7 +199,9 @@
     "adminLoginLink": "Admin",
     "privacyLink": "Privacy Policy",
     "termsLink": "Terms of Service",
-    "radhaKrishnaCaption": "Sri Sri Radha Krishna"
+    "radhaKrishnaCaption": "Sri Sri Radha Krishna",
+    "myDashboard": "My Dashboard",
+    "continueSadhnaButton": "Continue Your Sadhna"
   },
   "auth": {
     "welcomeBack": "Welcome Back",
@@ -390,7 +392,7 @@
     "malaQuestion": "How many rounds of the \"Hare Krishna Mahamantra\" did you chant today?",
     "totalMalaLabel": "Total Mala",
     "totalMalaHelper": "Calculated automatically from the two fields above. Leave blank for 0, maximum 100 each.",
-    "malaOnAsanLabel": "Mala completed on Asan",
+    "malaOnAsanLabel": "Mala completed on Asan or without any distraction (Mobile, TV etc.)",
     "malaWithoutAsanLabel": "Mala completed without Asan",
     "tulsiTitle": "Tulsi Seva",
     "tulsiQuestion": "Have you done Tulsi Aarti, Watering Tulsi and Tulsi Parikrama today?",

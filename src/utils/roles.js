@@ -15,5 +15,12 @@ export function isAdminRole(role) {
   return role === SUPER_ADMIN || role === SUB_ADMIN;
 }
 
+/** Where each role lands after signing in (and when opening Login/home while already signed in). */
+export function dashboardPathFor(role) {
+  if (isAdminRole(role)) return "/admin/dashboard";
+  if (role === "mentor") return "/mentor/dashboard";
+  return "/devotee/dashboard";
+}
+
 /** Roles a Super Admin can give from User Management (mentors are managed on the Mentors page). */
 export const ASSIGNABLE_ROLES = ["devotee", SUB_ADMIN, SUPER_ADMIN];

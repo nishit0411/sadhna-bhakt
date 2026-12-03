@@ -10,7 +10,7 @@ import {
   buildSadhanaEntry,
   upsertRecord,
 } from "../data/mockSadhana";
-import { toISODate } from "../utils/dateHelpers";
+import { toHHMM, toISODate } from "../utils/dateHelpers";
 import { notifyDataChanged } from "../utils/dataChanged";
 import { calculateCurrentStreak } from "../utils/streaks";
 
@@ -28,7 +28,7 @@ function mapRecordRow(row) {
     devoteeId: row.devotee_id,
     date: row.date,
     name: row.name ?? "",
-    wakeUpTime: row.wake_up_time ?? "",
+    wakeUpTime: toHHMM(row.wake_up_time),
     gurudevRemembrance: row.gurudev_remembrance ?? false,
     mangalaAratiDone: row.mangala_arati_done ?? false,
     bhogOffered: row.bhog_offered ?? false,

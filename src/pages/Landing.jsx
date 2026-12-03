@@ -19,6 +19,7 @@ import LanguageSwitcher from "../components/layout/LanguageSwitcher";
 import DeveloperCredit from "../components/layout/DeveloperCredit";
 import { useTranslation } from "../i18n/LanguageContext";
 import { useAuth } from "../context/AuthContext";
+import { dashboardPathFor } from "../utils/roles";
 import guruPhotoMeditating from "../assets/guru-photo-1-meditating.jpeg";
 import guruPhotoGarlanded from "../assets/guru-photo-2-garlanded.jpeg";
 import deityPhoto from "../assets/deities-radha-krishna-balaram.jpeg";
@@ -76,7 +77,12 @@ function Reveal({ children, className = "", delay = 0, as: Tag = "div" }) {
 
 export default function Landing() {
   const { t } = useTranslation();
-  const { hasAccountOnDevice } = useAuth();
+  const { hasAccountOnDevice, isAuthenticated, user } = useAuth();
+  // Signed in on this device (stays so after closing the browser): the header and the
+  // main button open their dashboard instead of the login form.
+  const accountLink = isAuthenticated
+    ? { to: dashboardPathFor(user?.role), label: t("landing.myDashboard") }
+    : { to: "/login", label: t("common.login") };
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -147,13 +153,13 @@ export default function Landing() {
           <div className="hidden items-center gap-4 lg:flex">
             <LanguageSwitcher />
             <Link
-              to="/login"
+              to={accountLink.to}
               className="font-display text-sm tracking-wide opacity-80 transition-opacity hover:opacity-100"
               style={{ color: CHARCOAL }}
             >
-              {t("common.login")}
+              {accountLink.label}
             </Link>
-            {!hasAccountOnDevice && (
+            {!hasAccountOnDevice && !isAuthenticated && (
               <Link
                 to="/register"
                 className="inline-flex items-center gap-1.5 rounded-full px-5 py-2 font-display text-sm font-semibold tracking-wide text-[#f7f2e7] shadow-[0_4px_16px_rgba(92,26,43,0.3)] transition-transform duration-300 hover:-translate-y-0.5"
@@ -192,10 +198,10 @@ export default function Landing() {
             </nav>
             <div className="mt-4 flex items-center justify-between gap-3">
               <LanguageSwitcher />
-              <Link to="/login" className="font-display text-sm" style={{ color: CHARCOAL }}>
-                {t("common.login")}
+              <Link to={accountLink.to} className="font-display text-sm" style={{ color: CHARCOAL }}>
+                {accountLink.label}
               </Link>
-              {!hasAccountOnDevice && (
+              {!hasAccountOnDevice && !isAuthenticated && (
                 <Link
                   to="/register"
                   className="rounded-full px-5 py-2 font-display text-sm font-semibold text-[#f7f2e7]"
@@ -259,11 +265,11 @@ export default function Landing() {
 
           <div className="animate-fade-up delay-3 mt-8 flex items-center justify-center sm:mt-10">
             <Link
-              to="/login"
+              to={accountLink.to}
               className="inline-flex w-full max-w-xs items-center justify-center rounded-full px-8 py-3.5 font-display text-base font-semibold tracking-wide text-[#f7f2e7] shadow-[0_10px_30px_rgba(92,26,43,0.45)] transition-transform duration-300 hover:-translate-y-0.5 sm:w-auto"
               style={{ background: `linear-gradient(135deg, ${BURGUNDY}, ${BURGUNDY_DEEP})`, border: `1px solid ${GOLD_SOFT}` }}
             >
-              {t("landing.beginSadhnaButton")}
+              {isAuthenticated ? t("landing.continueSadhnaButton") : t("landing.beginSadhnaButton")}
             </Link>
           </div>
         </div>
