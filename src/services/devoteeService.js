@@ -9,7 +9,7 @@ import { supabase, isSupabaseConfigured } from "../lib/supabaseClient";
 import { mapProfileRow } from "./authService";
 import { getDevoteesOnly, getDevoteeById } from "../data/mockDevotees";
 import { getAllRecordsForDevotee } from "../data/mockSadhana";
-import { toISODate } from "../utils/dateHelpers";
+import { toHHMM, toISODate } from "../utils/dateHelpers";
 import { calculateCurrentStreak } from "../utils/streaks";
 import { NO_GRANTH_VALUE } from "../data/granthList";
 import { onDataChanged } from "../utils/dataChanged";
@@ -30,7 +30,7 @@ function mapRecordRow(row) {
     devoteeId: row.devotee_id,
     date: row.date,
     name: row.name ?? "",
-    wakeUpTime: row.wake_up_time ?? "",
+    wakeUpTime: toHHMM(row.wake_up_time),
     gurudevRemembrance: row.gurudev_remembrance ?? false,
     mangalaAratiDone: row.mangala_arati_done ?? false,
     bhogOffered: row.bhog_offered ?? false,

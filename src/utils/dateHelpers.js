@@ -37,6 +37,11 @@ export function formatDateTime(isoTimestamp, locale = "en-IN") {
   });
 }
 
+/** "04:46:00" (how the database stores a time) -> "04:46". Wake-up time is HH:MM only. */
+export function toHHMM(time) {
+  return time ? String(time).slice(0, 5) : "";
+}
+
 export function to12Hour(time24) {
   if (!time24) return "—";
   const [h, m] = time24.split(":").map(Number);

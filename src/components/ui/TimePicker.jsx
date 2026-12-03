@@ -1,5 +1,5 @@
 import { Clock } from "lucide-react";
-import { to12Hour } from "../../utils/dateHelpers";
+import { to12Hour, toHHMM } from "../../utils/dateHelpers";
 
 export default function TimePicker({ label, required, value, onChange, id, name }) {
   const fieldId = id ?? name;
@@ -18,7 +18,8 @@ export default function TimePicker({ label, required, value, onChange, id, name 
           id={fieldId}
           name={name}
           type="time"
-          value={value}
+          step={60}
+          value={toHHMM(value)}
           onChange={onChange}
           className="w-full rounded-xl border border-brown-900/10 bg-cream-50 py-3 pl-11 pr-4 text-base font-medium text-brown-900 focus:border-saffron-500 focus:outline-none focus:ring-2 focus:ring-saffron-200 sm:text-sm"
         />

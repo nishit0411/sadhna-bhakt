@@ -6,6 +6,7 @@
  * (the user still reviews/edits and must explicitly submit).
  */
 import { supabase, isSupabaseConfigured } from "../lib/supabaseClient";
+import { toHHMM } from "../utils/dateHelpers";
 
 const STORAGE_KEY = "sadhana_bhakti_autofill_templates";
 const MOCK_DELAY = 300;
@@ -33,7 +34,7 @@ function writeAll(all) {
 function mapTemplateRow(row) {
   if (!row) return null;
   return {
-    wakeUpTime: row.wake_up_time ?? "",
+    wakeUpTime: toHHMM(row.wake_up_time),
     gurudevRemembrance: row.gurudev_remembrance ?? false,
     mangalaAratiDone: row.mangala_arati_done ?? false,
     bhogOffered: row.bhog_offered ?? false,
